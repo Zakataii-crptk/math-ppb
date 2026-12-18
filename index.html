@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>การแจกแจงความน่าจะเป็น ม.6</title>
+
+<script>
+window.MathJax = {
+    tex: {
+        inlineMath: [["\\(", "\\)"]]
+    },
+    svg: {
+        fontCache: "global"
+    }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, Tahoma, sans-serif;
+    color: #222;
+    background: #eef3fa;
+}
+
+.container {
+    max-width: 900px;
+    margin: 40px auto;
+    padding: 30px;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+h1, h2, h3 {
+    text-align: center;
+}
+
+h1 {
+    margin-bottom: 8px;
+    color: #2457a6;
+}
+
+h3 {
+    margin-top: 0;
+    color: #555;
+}
+
+input {
+    width: 100%;
+    margin: 10px 0;
+    padding: 14px;
+    font-size: 16px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+}
+
+input:focus {
+    outline: none;
+    border-color: #2d6cdf;
+    box-shadow: 0 0 0 3px rgba(45, 108, 223, 0.15);
+}
+
+button {
+    padding: 14px 24px;
+    font-size: 16px;
+    color: #fff;
+    cursor: pointer;
+    background: #2d6cdf;
+    border: 0;
+    border-radius: 10px;
+    transition: 0.2s;
+}
+
+button:hover {
+    background: #1f56bd;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    background: #8a8a8a;
+}
+
+#examPage {
+    display: none;
+}
+
+.question-box {
+    min-height: 340px;
+    margin-top: 25px;
+    padding: 30px;
+    overflow-x: auto;
+    font-size: 20px;
+    line-height: 1.9;
+    background: #fafcff;
+    border: 2px solid #d7e1f1;
+    border-radius: 12px;
+}
+
+.question-content {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.question-content p {
+    margin: 12px 0;
+}
+
+.prize-list {
+    margin: 18px 0;
+    padding: 14px;
+    text-align: center;
+    font-size: 22px;
+    letter-spacing: 1px;
+    background: #fff;
+    border: 1px solid #ccd9ec;
+    border-radius: 8px;
+}
+
+.subquestion {
+    margin-top: 22px;
+}
+
+.instruction-box {
+    max-width: 700px;
+    margin: 0 auto;
+    font-size: 17px;
+    line-height: 1.8;
+}
+
+.instruction-box h3 {
+    margin: 0 0 10px;
+    color: #2457a6;
+}
+
+.instruction-box ul {
+    margin: 0;
+    padding-left: 25px;
+}
+
+.center {
+    margin-top: 22px;
+    text-align: center;
+}
+
+.terminated {
+    max-width: 700px;
+    margin: 100px auto;
+    padding: 30px;
+    text-align: center;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+@media (max-width: 600px) {
+    .container {
+        margin: 15px;
+        padding: 20px;
+    }
+
+    .question-box {
+        min-height: 300px;
+        padding: 22px 18px;
+        font-size: 18px;
+    }
+
+    .prize-list {
+        font-size: 19px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div id="loginPage">
+        <h1>การแจกแจงความน่าจะเป็น</h1>
+        <h3>คณิตศาสตร์ ม.6</h3>
+
+        <input id="name" type="text" placeholder="ชื่อ - นามสกุล">
+        <input id="number" type="text" placeholder="เลขที่ / รหัสนักเรียน">
+
+        <div class="center">
+            <button onclick="startExam()">เริ่มทำแบบฝึกหัด</button>
+        </div>
+    </div>
+
+    <div id="examPage">
+        <h2>การแจกแจงความน่าจะเป็น</h2>
+
+        <p><b>ชื่อ:</b> <span id="studentName"></span></p>
+        <p><b>เลขที่:</b> <span id="studentNumber"></span></p>
+        <p><b>ข้อที่:</b> <span id="count">0</span> / 1</p>
+
+        <div id="questionBox" class="question-box"></div>
+
+        <div class="center">
+            <button id="showButton" onclick="showQuestion()">
+                เริ่มแสดงโจทย์
+            </button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+let examStarted = false;
+let questionShown = false;
+
+/*
+    เก็บคำถามที่ใช้แล้วใน localStorage ของเบราว์เซอร์นี้
+    มีตัวสำรองเป็น Set สำหรับกรณีที่เบราว์เซอร์ไม่อนุญาต localStorage
+*/
+const USED_QUESTIONS_KEY = "probability_exam_used_questions_v1";
+const memoryUsedQuestions = new Set();
+
+function randomIndex(max) {
+    const values = new Uint32Array(1);
+
+    if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(values);
+        return values[0] % max;
+    }
+
+    return Math.floor(Math.random() * max);
+}
+
+function pickRandom(items) {
+    return items[randomIndex(items.length)];
+}
+
+function shuffle(items) {
+    const result = [...items];
+
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = randomIndex(i + 1);
+        [result[i], result[j]] = [result[j], result[i]];
+    }
+
+    return result;
+}
+
+function formatMoney(value) {
+    return Number(value).toLocaleString("th-TH");
+}
+
+function getUsedQuestionKeys() {
+    const used = new Set(memoryUsedQuestions);
+
+    try {
+        const saved = JSON.parse(
+            localStorage.getItem(USED_QUESTIONS_KEY) || "[]"
+        );
+
+        if (Array.isArray(saved)) {
+            saved.forEach(function(key) {
+                used.add(key);
+            });
+        }
+    } catch (error) {
+        // ใช้ข้อมูลในหน่วยความจำแทน หากอ่าน localStorage ไม่ได้
+    }
+
+    return used;
+}
+
+function saveUsedQuestionKey(key) {
+    memoryUsedQuestions.add(key);
+
+    try {
+        const saved = JSON.parse(
+            localStorage.getItem(USED_QUESTIONS_KEY) || "[]"
+        );
+
+        const used = new Set(Array.isArray(saved) ? saved : []);
+        used.add(key);
+
+        localStorage.setItem(
+            USED_QUESTIONS_KEY,
+            JSON.stringify([...used])
+        );
+    } catch (error) {
+        // หากบันทึก localStorage ไม่ได้ จะจำได้เฉพาะในแท็บนี้
+    }
+}
+
+/*
+    สุ่มจำนวนเงินรางวัล 4 ค่าไม่ซ้ำกัน
+    และสุ่มราคาสลาก โดยไม่ให้ราคาสลากเท่ากับค่าคาดหมาย
+*/
+function createUniqueQuestionData() {
+    const prizePool = [
+        10, 20, 30, 40, 50,
+        75, 100, 150, 200, 250,
+        300, 400, 500, 750, 1000,
+        1500, 2000, 2500, 3000, 5000
+    ];
+
+    const ticketPricePool = [
+        50, 75, 100, 125, 150, 200,
+        250, 300, 400, 500, 750, 1000
+    ];
+
+    const usedKeys = getUsedQuestionKeys();
+
+    for (let attempt = 0; attempt < 20000; attempt++) {
+        const prizes = shuffle(prizePool)
+            .slice(0, 4)
+            .sort(function(a, b) {
+                return a - b;
+            });
+
+        const expectedValue =
+            prizes.reduce(function(sum, prize) {
+                return sum + prize;
+            }, 0) / prizes.length;
+
+        const possiblePrices = ticketPricePool.filter(function(price) {
+            return price !== expectedValue;
+        });
+
+        if (possiblePrices.length === 0) {
+            continue;
+        }
+
+        const ticketPrice = pickRandom(possiblePrices);
+        const key = `${prizes.join("-")}|${ticketPrice}`;
+
+        if (usedKeys.has(key)) {
+            continue;
+        }
+
+        saveUsedQuestionKey(key);
+
+        return {
+            prizes: prizes,
+            ticketPrice: ticketPrice
+        };
+    }
+
+    /*
+        กรณีใช้รูปแบบโจทย์ที่ไม่ซ้ำครบจำนวนมากแล้ว
+        สุ่มสร้างโจทย์ใหม่ โดยยังคงสุ่มชุดรางวัลและราคา
+    */
+    const prizes = shuffle(prizePool)
+        .slice(0, 4)
+        .sort(function(a, b) {
+            return a - b;
+        });
+
+    const expectedValue =
+        prizes.reduce(function(sum, prize) {
+            return sum + prize;
+        }, 0) / prizes.length;
+
+    const possiblePrices = ticketPricePool.filter(function(price) {
+        return price !== expectedValue;
+    });
+
+    return {
+        prizes: prizes,
+        ticketPrice: pickRandom(possiblePrices)
+    };
+}
+
+function createQuestionHTML(questionData) {
+    const prizeText = questionData.prizes
+        .map(formatMoney)
+        .join(" &nbsp;&nbsp; ");
+
+    return `
+        <div class="question-content">
+            <p>
+                ในกล่องใบหนึ่งมีสลาก 4 ใบ
+                แต่ละใบระบุจำนวนเงินรางวัลแตกต่างกัน ดังนี้
+            </p>
+
+            <div class="prize-list">
+                ${prizeText} บาท
+            </div>
+
+            <p>
+                สุ่มหยิบสลาก 1 ใบจากกล่อง แล้วใส่คืนก่อนสุ่มครั้งถัดไป
+                ให้ตัวแปรสุ่ม \\(Z\\) แทนจำนวนเงินรางวัลที่ได้รับ
+            </p>
+
+            <div class="subquestion">
+                <p>
+                    <b>1.1</b>
+                    จงพิจารณาว่าตัวแปรสุ่ม \\(Z\\)
+                    มีการแจกแจงความน่าจะเป็นแบบเอกรูปไม่ต่อเนื่องหรือไม่
+                    พร้อมแสดงตารางแจกแจงความน่าจะเป็นของ \\(Z\\)
+                </p>
+            </div>
+
+            <div class="subquestion">
+                <p>
+                    <b>1.2</b>
+                    จงแสดงวิธีทำเพื่อหาค่าคาดหมายของตัวแปรสุ่ม \\(Z\\)
+                </p>
+            </div>
+
+            <div class="subquestion">
+                <p>
+                    <b>1.3</b>
+                    หากต้องจ่ายเงินซื้อสลากครั้งละ
+                    ${formatMoney(questionData.ticketPrice)} บาท
+                    จงแสดงวิธีคิดว่าเมื่อสุ่มหยิบสลากหลายครั้ง
+                    โดยเฉลี่ยแล้วผู้ซื้อจะได้เปรียบหรือเสียเปรียบ
+                    พร้อมอธิบายเหตุผล
+                </p>
+            </div>
+        </div>
+    `;
+}
+
+/* แสดงคำชี้แจง */
+function showInstructions() {
+    document.getElementById("questionBox").innerHTML = `
+        <div class="instruction-box">
+            <h3>คำชี้แจง</h3>
+            <ul>
+                <li>แบบฝึกหัดมี 1 ข้อใหญ่ แบ่งเป็น 3 ข้อย่อย</li>
+                <li>เขียนแสดงวิธีคิดและคำตอบลงในสมุดหรือกระดาษคำตอบ</li>
+                <li>เมื่อพร้อมแล้ว ให้กดปุ่ม “เริ่มแสดงโจทย์”</li>
+            </ul>
+        </div>
+    `;
+}
+
+/* เริ่มทำแบบฝึกหัดและสุ่มโจทย์เฉพาะรอบนี้ */
+function startExam() {
+    const name = document.getElementById("name").value.trim();
+    const number = document.getElementById("number").value.trim();
+
+    if (!name || !number) {
+        alert("กรุณากรอกชื่อและเลขที่ / รหัสนักเรียนให้ครบถ้วน");
+        return;
+    }
+
+    examStarted = true;
+    questionShown = false;
+
+    document.getElementById("studentName").textContent = name;
+    document.getElementById("studentNumber").textContent = number;
+    document.getElementById("count").textContent = "0";
+
+    document.getElementById("loginPage").style.display = "none";
+    document.getElementById("examPage").style.display = "block";
+
+    const button = document.getElementById("showButton");
+    button.disabled = false;
+    button.textContent = "เริ่มแสดงโจทย์";
+
+    showInstructions();
+    history.pushState(null, "", location.href);
+}
+
+/* แสดงโจทย์ที่สุ่มได้ */
+function showQuestion() {
+    if (questionShown) {
+        return;
+    }
+
+    questionShown = true;
+
+    const questionData = createUniqueQuestionData();
+
+    document.getElementById("count").textContent = "1";
+    document.getElementById("questionBox").innerHTML =
+        createQuestionHTML(questionData);
+
+    const button = document.getElementById("showButton");
+    button.disabled = true;
+    button.textContent = "แสดงโจทย์แล้ว";
+
+    typesetQuestion();
+}
+
+/* จัดรูปสมการด้วย MathJax */
+function typesetQuestion() {
+    const questionBox = document.getElementById("questionBox");
+
+    if (
+        window.MathJax &&
+        typeof MathJax.typesetPromise === "function"
+    ) {
+        MathJax.typesetClear([questionBox]);
+        MathJax.typesetPromise([questionBox]).catch(function() {});
+    }
+}
+
+/* สิ้นสุดแบบฝึกหัด */
+function terminateExam(message) {
+    examStarted = false;
+
+    document.body.innerHTML = `
+        <div class="terminated">
+            <h1 style="color:#c62828;">สิ้นสุดการทำแบบฝึกหัด</h1>
+            <p>${message}</p>
+        </div>
+    `;
+}
+
+/* ตรวจจับการเปลี่ยนแท็บ */
+document.addEventListener("visibilitychange", function() {
+    if (examStarted && document.hidden) {
+        terminateExam("ตรวจพบการเปลี่ยนแท็บหรือออกจากหน้าต่างแบบฝึกหัด");
+    }
+});
+
+/* ตรวจจับการเปลี่ยนหน้าต่าง */
+window.addEventListener("blur", function() {
+    if (examStarted) {
+        terminateExam("ตรวจพบการเปลี่ยนหน้าต่าง");
+    }
+});
+
+/* ป้องกันการรีเฟรชหน้าเว็บ */
+document.addEventListener("keydown", function(event) {
+    if (!examStarted) {
+        return;
+    }
+
+    const isRefresh =
+        event.key === "F5" ||
+        (
+            (event.ctrlKey || event.metaKey) &&
+            event.key.toLowerCase() === "r"
+        );
+
+    if (isRefresh) {
+        event.preventDefault();
+        terminateExam("ตรวจพบการรีเฟรชหน้าเว็บ");
+    }
+});
+
+/* แจ้งเตือนก่อนออกจากหน้าเว็บ */
+window.addEventListener("beforeunload", function(event) {
+    if (examStarted) {
+        event.preventDefault();
+        event.returnValue = "";
+    }
+});
+
+/* ตรวจจับการกดย้อนกลับ */
+window.addEventListener("popstate", function() {
+    if (examStarted) {
+        terminateExam("ตรวจพบการกดย้อนกลับ");
+    }
+});
+</script>
+
+</body>
+</html>
